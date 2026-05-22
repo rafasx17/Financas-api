@@ -298,6 +298,25 @@ tbody tr:hover .tx-actions{opacity:1;}
 .recent-desc{font-size:13px;font-weight:500;}
 .recent-meta{font-size:11px;color:var(--text2);margin-top:2px;}
 
+/* ─── IMPORT ─── */
+.drop-zone{
+  border:2px dashed var(--border2);border-radius:var(--radius-lg);
+  padding:40px 24px;text-align:center;cursor:pointer;
+  transition:all var(--ease);
+}
+.drop-zone:hover,.drop-zone.over{border-color:var(--green);background:var(--green-dim);}
+.drop-icon{width:48px;height:48px;background:var(--surface2);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.drop-icon svg{width:22px;height:22px;fill:none;stroke:var(--text2);stroke-width:1.5;}
+.drop-title{font-size:14px;font-weight:500;margin-bottom:6px;}
+.drop-sub{font-size:13px;color:var(--text2);margin-bottom:4px;}
+.drop-hint{font-size:11px;color:var(--text3);}
+.file-chip{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;}
+.file-chip svg{width:16px;height:16px;fill:none;stroke:var(--green);stroke-width:1.8;flex-shrink:0;}
+.import-steps{display:flex;gap:6px;margin-bottom:20px;}
+.import-step{flex:1;height:3px;background:var(--border);border-radius:10px;transition:background .3s;}
+.import-step.done{background:var(--green);}
+.import-preview{max-height:200px;overflow-y:auto;}
+
 /* ─── METAS ─── */
 .metas-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
 .meta-card{
@@ -503,6 +522,10 @@ tbody tr:hover .tx-actions{opacity:1;}
           <div class="page-sub" id="tx-count-label">–</div>
         </div>
         <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="openImport()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 8 12 3 17 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Importar CSV
+          </button>
           <button class="btn btn-ghost btn-sm" onclick="exportCSV()">
             <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Exportar CSV
@@ -627,6 +650,83 @@ tbody tr:hover .tx-actions{opacity:1;}
     <div class="confirm-footer">
       <button class="btn btn-ghost" onclick="closeConfirm()">Cancelar</button>
       <button class="btn btn-danger" id="confirm-del-btn" onclick="executeDelete()">Sim, deletar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL IMPORTAR CSV -->
+<div class="overlay" id="import-overlay" onclick="if(event.target===this)closeImport()">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-header">
+      <div class="modal-title">Importar CSV</div>
+      <button class="modal-close" onclick="closeImport()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="import-steps">
+      <div class="import-step done" id="istep-1"></div>
+      <div class="import-step" id="istep-2"></div>
+    </div>
+
+    <!-- Step 1: Upload -->
+    <div id="import-s1">
+      <div class="drop-zone" id="drop-zone" onclick="$('csv-input').click()">
+        <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+        <div class="drop-title">Arraste ou clique para selecionar</div>
+        <div class="drop-sub">CSV do <strong>Nubank</strong>, <strong>Inter</strong>, <strong>Bradesco</strong> ou formato genérico</div>
+        <div class="drop-hint">Arquivos .csv e .txt · separador vírgula ou ponto-e-vírgula</div>
+      </div>
+      <input type="file" id="csv-input" accept=".csv,.txt" style="display:none">
+    </div>
+
+    <!-- Step 2: Mapeamento + Prévia -->
+    <div id="import-s2" style="display:none">
+      <div class="file-chip" id="import-file-chip">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span id="import-filename" style="font-size:13px;font-weight:500;flex:1;"></span>
+        <span id="import-rowcount" style="font-size:12px;color:var(--text2);"></span>
+        <button class="btn btn-ghost btn-sm" onclick="resetImport()" style="padding:4px 10px;">Trocar</button>
+      </div>
+
+      <div class="form-row" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label class="form-label">Coluna — Data</label>
+          <select class="form-input" id="map-data" onchange="updatePreview()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Coluna — Descrição</label>
+          <select class="form-input" id="map-desc" onchange="updatePreview()"></select>
+        </div>
+      </div>
+      <div class="form-row" style="margin-bottom:16px;">
+        <div class="form-group">
+          <label class="form-label">Coluna — Valor</label>
+          <select class="form-input" id="map-valor" onchange="updatePreview()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Valor negativo é</label>
+          <select class="form-input" id="map-neg" onchange="updatePreview()">
+            <option value="despesa">Despesa (padrão)</option>
+            <option value="receita">Receita</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Prévia</div>
+      <div class="table-card import-preview">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right">Valor</th><th>Tipo</th></tr></thead>
+            <tbody id="import-preview-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-top:8px;" id="import-summary"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeImport()">Cancelar</button>
+      <button class="btn btn-primary" id="import-btn" onclick="executeImport()" style="display:none">Importar</button>
     </div>
   </div>
 </div>
@@ -1211,6 +1311,200 @@ async function executeDeleteMeta() {
   }
 }
 
+// ── Import CSV ──────────────────────────────────────────────────────
+let csvRows = [], csvHeaders = [];
+
+function openImport() { $('import-overlay').classList.add('open'); }
+
+function closeImport() {
+  $('import-overlay').classList.remove('open');
+  setTimeout(resetImport, 300);
+}
+
+function resetImport() {
+  csvRows = []; csvHeaders = [];
+  $('csv-input').value = '';
+  $('import-s1').style.display = '';
+  $('import-s2').style.display = 'none';
+  $('import-btn').style.display = 'none';
+  $('istep-1').classList.add('done');
+  $('istep-2').classList.remove('done');
+  $('drop-zone').classList.remove('over');
+}
+
+function parseCSVText(text) {
+  const lines = text.replace(/\r\n?/g, '\n').trim().split('\n');
+  const firstLine = lines[0] || '';
+  const sep = (firstLine.match(/;/g)||[]).length >= (firstLine.match(/,/g)||[]).length ? ';' : ',';
+
+  function parseLine(line) {
+    const cells = [];
+    let i = 0;
+    while (i < line.length) {
+      if (line[i] === '"') {
+        let j = i + 1, cell = '';
+        while (j < line.length) {
+          if (line[j] === '"' && line[j+1] === '"') { cell += '"'; j += 2; }
+          else if (line[j] === '"') { j++; break; }
+          else cell += line[j++];
+        }
+        cells.push(cell.trim());
+        i = (line[j] === sep) ? j + 1 : j;
+      } else {
+        const end = line.indexOf(sep, i);
+        if (end === -1) { cells.push(line.slice(i).trim()); break; }
+        cells.push(line.slice(i, end).trim());
+        i = end + 1;
+      }
+    }
+    if (line.endsWith(sep)) cells.push('');
+    return cells;
+  }
+
+  return lines.map(parseLine);
+}
+
+function detectMapping(headers) {
+  const h = headers.map(x => x.toLowerCase());
+  const find = (...kws) => {
+    for (const kw of kws) {
+      const i = h.findIndex(x => x.includes(kw));
+      if (i !== -1) return i;
+    }
+    return 0;
+  };
+  return {
+    data:  find('data', 'date', 'dia'),
+    desc:  find('descri', 'memo', 'hist', 'lançamento', 'lancamento', 'nome', 'desc'),
+    valor: find('valor', 'amount', 'value', 'montante', 'quantia'),
+  };
+}
+
+function handleCSVFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = parseCSVText(e.target.result);
+      if (parsed.length < 2) { toast('CSV vazio ou inválido', 'error'); return; }
+      csvHeaders = parsed[0];
+      csvRows = parsed.slice(1).filter(r => r.some(c => c));
+
+      $('import-filename').textContent = file.name;
+      $('import-rowcount').textContent = csvRows.length + ' linhas';
+
+      const opts = csvHeaders.map((h, i) => `<option value="${i}">${h || 'Coluna ' + (i+1)}</option>`).join('');
+      const noOpt = '<option value="">— ignorar —</option>';
+      ['map-data','map-desc','map-valor'].forEach(id => { $(id).innerHTML = noOpt + opts; });
+
+      const map = detectMapping(csvHeaders);
+      $('map-data').value = map.data;
+      $('map-desc').value = map.desc;
+      $('map-valor').value = map.valor;
+
+      $('import-s1').style.display = 'none';
+      $('import-s2').style.display = '';
+      $('istep-2').classList.add('done');
+      updatePreview();
+    } catch (err) { toast('Erro ao ler CSV: ' + err.message, 'error'); }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseDate(str) {
+  if (!str) return null;
+  str = str.trim();
+  const dmY = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  if (dmY) return `${dmY[3]}-${dmY[2].padStart(2,'0')}-${dmY[1].padStart(2,'0')}`;
+  const Ymd = str.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+  if (Ymd) return `${Ymd[1]}-${Ymd[2].padStart(2,'0')}-${Ymd[3].padStart(2,'0')}`;
+  return null;
+}
+
+function parseVal(str) {
+  if (!str) return null;
+  str = str.trim().replace(/\s/g, '').replace(/[R$%]/g, '');
+  const neg = str.includes('-') || (str.startsWith('(') && str.endsWith(')'));
+  str = str.replace(/[-()]/g, '');
+  const hasDot = str.includes('.');
+  const hasComma = str.includes(',');
+  if (hasDot && hasComma) {
+    if (str.lastIndexOf(',') > str.lastIndexOf('.')) str = str.replace(/\./g, '').replace(',', '.');
+    else str = str.replace(/,/g, '');
+  } else if (hasComma) {
+    const parts = str.split(',');
+    if (parts.length === 2 && parts[1].length <= 2) str = str.replace(',', '.');
+    else str = str.replace(/,/g, '');
+  }
+  const val = parseFloat(str);
+  if (isNaN(val) || val === 0) return null;
+  return { val: Math.abs(val), neg };
+}
+
+function buildParsed() {
+  const di = $('map-data').value !== '' ? parseInt($('map-data').value) : -1;
+  const dsi = $('map-desc').value !== '' ? parseInt($('map-desc').value) : -1;
+  const vi = $('map-valor').value !== '' ? parseInt($('map-valor').value) : -1;
+  const negMeaning = $('map-neg').value;
+  if (vi === -1) return [];
+
+  return csvRows.map(row => {
+    const pv = parseVal(row[vi]);
+    if (!pv) return null;
+    const tipo = pv.neg ? negMeaning : (negMeaning === 'despesa' ? 'receita' : 'despesa');
+    const desc = dsi !== -1 ? (row[dsi] || 'Importado') : 'Importado';
+    const data = di !== -1 ? parseDate(row[di]) : null;
+    return {
+      descricao: String(desc).slice(0, 120) || 'Importado',
+      valor: pv.val,
+      tipo,
+      categoria: null,
+      data,
+    };
+  }).filter(Boolean);
+}
+
+function updatePreview() {
+  const rows = buildParsed();
+  const tbody = $('import-preview-body');
+  tbody.innerHTML = rows.slice(0, 5).map(tx => {
+    const isRec = tx.tipo === 'receita';
+    return `<tr>
+      <td class="tx-date">${tx.data || '—'}</td>
+      <td class="tx-desc" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tx.descricao)}</td>
+      <td style="text-align:right" class="tx-val ${isRec ? 'pos' : 'neg'}">${isRec ? '+' : '−'} ${fmt(tx.valor)}</td>
+      <td><span class="badge ${tx.tipo}">${tx.tipo}</span></td>
+    </tr>`;
+  }).join('');
+  const rec = rows.filter(r => r.tipo === 'receita').length;
+  const des = rows.filter(r => r.tipo === 'despesa').length;
+  $('import-summary').textContent = rows.length
+    ? `${rows.length} transações · ${rec} receitas · ${des} despesas`
+    : 'Nenhuma transação válida encontrada.';
+  const btn = $('import-btn');
+  const n = rows.length;
+  btn.style.display = n ? '' : 'none';
+  btn.textContent = `Importar ${n} ${n === 1 ? 'transação' : 'transações'}`;
+}
+
+async function executeImport() {
+  const rows = buildParsed();
+  if (!rows.length) { toast('Nenhuma transação válida', 'error'); return; }
+  const btn = $('import-btn');
+  btn.disabled = true; btn.textContent = 'Importando...';
+  try {
+    const res = await api('/transacoes/bulk', 'POST', rows);
+    toast(`${res.importadas} transações importadas!`);
+    closeImport();
+    if (currentPage === 'transactions') loadTransactions(); else loadOverview();
+  } catch(e) {
+    toast('Erro ao importar: ' + e.message, 'error');
+    btn.disabled = false;
+    const n = rows.length;
+    btn.textContent = `Importar ${n} ${n === 1 ? 'transação' : 'transações'}`;
+  }
+}
+
 // ── Export CSV ──────────────────────────────────────────────────────
 async function exportCSV() {
   try {
@@ -1244,7 +1538,12 @@ $('search-input').addEventListener('input', e => {
 });
 $('tipo-filter').addEventListener('change', e => { txFilters.tipo = e.target.value; txPage = 0; loadTransactions(); });
 $('cat-filter').addEventListener('change', e => { txFilters.categoria = e.target.value; txPage = 0; loadTransactions(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeConfirm(); closeMetaModal(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeConfirm(); closeMetaModal(); closeImport(); } });
+const dz = $('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); handleCSVFile(e.dataTransfer.files[0]); });
+$('csv-input').addEventListener('change', e => handleCSVFile(e.target.files[0]));
 </script>
 </body>
 </html>

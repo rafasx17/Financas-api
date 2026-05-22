@@ -25,6 +25,21 @@ def criar_transacao(
     return nova
 
 
+@router.post("/bulk", status_code=201)
+def importar_transacoes(
+    transacoes: List[TransacaoCreate],
+    db: Session = Depends(get_db),
+    usuario: models.Usuario = Depends(get_usuario_atual),
+):
+    if not transacoes:
+        raise HTTPException(status_code=400, detail="Lista vazia")
+    if len(transacoes) > 500:
+        raise HTTPException(status_code=400, detail="Máximo de 500 transações por importação")
+    db.add_all([models.Transacao(**t.model_dump(), usuario_id=usuario.id) for t in transacoes])
+    db.commit()
+    return {"importadas": len(transacoes)}
+
+
 @router.get("", response_model=List[TransacaoResponse])
 def listar_transacoes(
     skip: int = 0,
