@@ -13,7 +13,7 @@ router = APIRouter(prefix="/resumo", tags=["Resumos"])
 @router.get("/mensal")
 def resumo_mensal(
     db: Session = Depends(get_db),
-    usuario: models.Usuario = Depends(get_usuario_atual)
+    usuario: models.Usuario = Depends(get_usuario_atual),
 ):
     transacoes = db.query(models.Transacao).filter(
         models.Transacao.usuario_id == usuario.id
@@ -35,25 +35,32 @@ def resumo_mensal(
 @router.get("/categorias")
 def resumo_por_categoria(
     db: Session = Depends(get_db),
-    usuario: models.Usuario = Depends(get_usuario_atual)
+    usuario: models.Usuario = Depends(get_usuario_atual),
 ):
     transacoes = db.query(models.Transacao).filter(
         models.Transacao.usuario_id == usuario.id
     ).all()
 
-    resumo = defaultdict(float)
+    receitas: dict = defaultdict(float)
+    despesas: dict = defaultdict(float)
 
     for t in transacoes:
-        chave = t.categoria or "sem categoria"
-        resumo[chave] += t.valor
+        chave = t.categoria or "Sem categoria"
+        if t.tipo == TipoTransacao.receita:
+            receitas[chave] += t.valor
+        else:
+            despesas[chave] += t.valor
 
-    return dict(sorted(resumo.items()))
+    return {
+        "receitas": dict(sorted(receitas.items(), key=lambda x: x[1], reverse=True)),
+        "despesas": dict(sorted(despesas.items(), key=lambda x: x[1], reverse=True)),
+    }
 
 
 @router.get("/saldo")
 def calcular_saldo(
     db: Session = Depends(get_db),
-    usuario: models.Usuario = Depends(get_usuario_atual)
+    usuario: models.Usuario = Depends(get_usuario_atual),
 ):
     transacoes = db.query(models.Transacao).filter(
         models.Transacao.usuario_id == usuario.id

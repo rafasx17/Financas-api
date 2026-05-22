@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -14,6 +14,7 @@ class TransacaoCreate(BaseModel):
     valor: float = Field(gt=0)
     tipo: TipoTransacao
     categoria: Optional[str] = Field(default=None, max_length=60)
+    data: Optional[date] = None
 
 
 class TransacaoResponse(BaseModel):
@@ -24,6 +25,7 @@ class TransacaoResponse(BaseModel):
     valor: float
     tipo: TipoTransacao
     categoria: Optional[str] = None
+    data: Optional[date] = None
     criado_em: datetime
 
 

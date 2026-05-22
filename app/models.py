@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import datetime, date
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
 from app.database import Base
+
 
 class Usuario(Base):
     __tablename__ = "usuarios"
@@ -25,6 +26,7 @@ class Transacao(Base):
     valor = Column(Float, nullable=False)
     tipo = Column(String, nullable=False)  # "receita" ou "despesa"
     categoria = Column(String, nullable=True)
+    data = Column(Date, nullable=True)
     criado_em = Column(DateTime, default=datetime.now)
 
     usuario = relationship("Usuario", back_populates="transacoes")
