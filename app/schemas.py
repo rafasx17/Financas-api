@@ -29,6 +29,20 @@ class TransacaoResponse(BaseModel):
     criado_em: datetime
 
 
+class MetaCreate(BaseModel):
+    categoria: str = Field(min_length=1, max_length=60)
+    valor_limite: float = Field(gt=0)
+
+
+class MetaResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    categoria: str
+    valor_limite: float
+    criado_em: datetime
+
+
 class UsuarioCreate(BaseModel):
     nome: str = Field(min_length=2, max_length=100)
     email: EmailStr

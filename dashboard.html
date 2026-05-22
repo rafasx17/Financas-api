@@ -298,6 +298,37 @@ tbody tr:hover .tx-actions{opacity:1;}
 .recent-desc{font-size:13px;font-weight:500;}
 .recent-meta{font-size:11px;color:var(--text2);margin-top:2px;}
 
+/* ─── METAS ─── */
+.metas-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.meta-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:22px;position:relative;overflow:hidden;
+  transition:border-color var(--ease),transform var(--ease);
+}
+.meta-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--mc,var(--green));}
+.meta-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.meta-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:8px;}
+.meta-cat{font-size:14px;font-weight:600;flex:1;}
+.meta-top-right{display:flex;align-items:center;gap:6px;}
+.meta-actions{display:flex;gap:4px;opacity:0;transition:opacity var(--ease);}
+.meta-card:hover .meta-actions{opacity:1;}
+.meta-status{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+.meta-status.ok{background:var(--green-dim);color:var(--green);}
+.meta-status.warn{background:rgba(245,158,11,.12);color:var(--amber);}
+.meta-status.over{background:var(--red-dim);color:var(--red);}
+.meta-spent{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:600;color:var(--mc,var(--green));line-height:1.1;}
+.meta-limit{font-size:12px;color:var(--text2);margin-bottom:12px;margin-top:2px;}
+.progress-track{height:6px;background:var(--surface2);border-radius:10px;overflow:hidden;margin-bottom:10px;}
+.progress-fill{height:100%;border-radius:10px;background:var(--mc,var(--green));transition:width .6s cubic-bezier(.34,1.56,.64,1);}
+.meta-footer{display:flex;align-items:center;justify-content:space-between;}
+.meta-pct{font-size:12px;font-weight:700;color:var(--mc,var(--green));}
+.meta-rest{font-size:12px;color:var(--text2);}
+.mini-meta-row{padding:10px 0;border-bottom:1px solid var(--border);}
+.mini-meta-row:last-child{border-bottom:none;padding-bottom:0;}
+.mini-meta-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.mini-meta-cat{font-size:13px;font-weight:500;}
+.mini-meta-pct{font-size:11px;font-weight:600;}
+
 /* ─── TOAST ─── */
 .toast{
   position:fixed;bottom:24px;right:24px;z-index:200;
@@ -354,6 +385,10 @@ tbody tr:hover .tx-actions{opacity:1;}
       <div class="nav-item" id="nav-transactions" onclick="navigate('transactions')">
         <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
         Transações
+      </div>
+      <div class="nav-item" id="nav-metas" onclick="navigate('metas')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        Metas
       </div>
     </div>
     <div class="sidebar-footer">
@@ -432,6 +467,32 @@ tbody tr:hover .tx-actions{opacity:1;}
         </div>
         <div id="recent-tx-list"><div style="padding:36px;text-align:center;color:var(--text2);font-size:13px;">Carregando...</div></div>
       </div>
+
+      <!-- Metas resumo no overview -->
+      <div class="card" id="overview-metas-card" style="display:none;margin-top:20px;">
+        <div class="card-header">
+          <div><div class="card-title">Metas do Mês</div><div class="card-sub">Progresso dos seus limites por categoria</div></div>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('metas')">
+            Gerenciar <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div id="overview-metas-list"></div>
+      </div>
+    </div>
+
+    <!-- METAS -->
+    <div class="page" id="page-metas">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Metas do Mês</div>
+          <div class="page-sub" id="metas-period">–</div>
+        </div>
+        <button class="btn btn-primary" onclick="openMetaModal()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nova Meta
+        </button>
+      </div>
+      <div id="metas-container"></div>
     </div>
 
     <!-- TRANSAÇÕES -->
@@ -570,6 +631,43 @@ tbody tr:hover .tx-actions{opacity:1;}
   </div>
 </div>
 
+<!-- MODAL META -->
+<div class="overlay" id="meta-overlay" onclick="if(event.target===this)closeMetaModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="meta-modal-title">Nova Meta</div>
+      <button class="modal-close" onclick="closeMetaModal()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoria</label>
+      <select class="form-input" id="meta-categoria">
+        <option value="">Selecione uma categoria</option>
+        <option>Alimentação</option>
+        <option>Transporte</option>
+        <option>Moradia</option>
+        <option>Saúde</option>
+        <option>Educação</option>
+        <option>Lazer</option>
+        <option>Outros</option>
+        <option>Sem categoria</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Limite Mensal</label>
+      <div class="amount-wrap">
+        <span class="amount-prefix">R$</span>
+        <input class="amount-input" type="number" id="meta-valor" placeholder="0,00" step="0.01" min="0.01">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeMetaModal()">Cancelar</button>
+      <button class="btn btn-primary" id="meta-save-btn" onclick="saveMeta()">Salvar</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -693,12 +791,13 @@ function navigate(page) {
   $('page-' + page).classList.add('active');
   $('nav-' + page).classList.add('active');
   if (page === 'overview') loadOverview();
-  else { txPage = 0; loadTransactions(); }
+  else if (page === 'transactions') { txPage = 0; loadTransactions(); }
+  else if (page === 'metas') loadMetas();
 }
 
 // ── Overview ──────────────────────────────────────────────────────
 async function loadOverview() {
-  await Promise.all([loadKPIs(), loadCharts(), loadRecentTx()]);
+  await Promise.all([loadKPIs(), loadCharts(), loadRecentTx(), loadOverviewMetas()]);
 }
 
 async function loadKPIs() {
@@ -970,6 +1069,148 @@ async function executeDelete() {
   }
 }
 
+// ── Metas ──────────────────────────────────────────────────────
+let editingMetaId = null, deletingMetaId = null;
+
+function metaColor(pct) {
+  if (pct >= 100) return 'var(--red)';
+  if (pct >= 70)  return 'var(--amber)';
+  return 'var(--green)';
+}
+function metaStatusClass(pct) { return pct >= 100 ? 'over' : pct >= 70 ? 'warn' : 'ok'; }
+function metaStatusLabel(pct) { return pct >= 100 ? 'Excedido' : pct >= 90 ? 'Crítico' : pct >= 70 ? 'Atenção' : 'No prazo'; }
+
+function metaCardHTML(m) {
+  const pct = Math.min(m.percentual, 100);
+  const color = metaColor(m.percentual);
+  const over = m.percentual >= 100;
+  return `<div class="meta-card" style="--mc:${color}">
+    <div class="meta-header">
+      <div class="meta-cat">${esc(m.categoria)}</div>
+      <div class="meta-top-right">
+        <span class="meta-status ${metaStatusClass(m.percentual)}">${metaStatusLabel(m.percentual)}</span>
+        <div class="meta-actions">
+          <button class="action-btn edit-btn" onclick="openMetaModal(${m.id},'${esc(m.categoria)}',${m.valor_limite})" title="Editar">
+            <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="action-btn del-btn" onclick="confirmDeleteMeta(${m.id})" title="Deletar">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="meta-spent">${fmt(m.gasto_mes)}</div>
+    <div class="meta-limit">de ${fmt(m.valor_limite)}</div>
+    <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="meta-footer">
+      <span class="meta-pct">${m.percentual}%</span>
+      <span class="meta-rest">${over ? fmt(Math.abs(m.restante))+' acima' : fmt(m.restante)+' restando'}</span>
+    </div>
+  </div>`;
+}
+
+async function loadMetas() {
+  $('metas-period').textContent = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const c = $('metas-container');
+  c.innerHTML = '<div style="padding:48px;text-align:center;color:var(--text2);font-size:13px;">Carregando...</div>';
+  try {
+    const data = await api('/metas/progresso');
+    if (!data) return;
+    if (!data.length) {
+      c.innerHTML = `<div class="card"><div class="empty-state">
+        <div class="empty-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <div class="empty-title">Nenhuma meta definida</div>
+        <div class="empty-sub">Defina limites mensais por categoria para controlar seus gastos.</div>
+        <button class="btn btn-primary" style="margin-top:16px;" onclick="openMetaModal()">+ Criar primeira meta</button>
+      </div></div>`;
+      return;
+    }
+    c.innerHTML = `<div class="metas-grid">${data.map(metaCardHTML).join('')}</div>`;
+  } catch(e) {
+    c.innerHTML = `<div class="card"><div class="empty-state"><div class="empty-title">Erro ao carregar</div><div class="empty-sub">${esc(e.message)}</div></div></div>`;
+  }
+}
+
+async function loadOverviewMetas() {
+  try {
+    const data = await api('/metas/progresso');
+    if (!data || !data.length) { $('overview-metas-card').style.display = 'none'; return; }
+    $('overview-metas-card').style.display = 'block';
+    $('overview-metas-list').innerHTML = data.slice(0, 5).map(m => {
+      const pct = Math.min(m.percentual, 100);
+      const color = metaColor(m.percentual);
+      return `<div class="mini-meta-row">
+        <div class="mini-meta-header">
+          <span class="mini-meta-cat">${esc(m.categoria)}</span>
+          <span class="mini-meta-pct" style="color:${color}">${m.percentual}% · ${fmt(m.gasto_mes)} de ${fmt(m.valor_limite)}</span>
+        </div>
+        <div class="progress-track" style="height:4px"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div>
+      </div>`;
+    }).join('');
+  } catch {}
+}
+
+function openMetaModal(id = null, cat = '', limit = 0) {
+  editingMetaId = id;
+  $('meta-modal-title').textContent = id ? 'Editar Meta' : 'Nova Meta';
+  $('meta-save-btn').textContent = id ? 'Salvar alterações' : 'Salvar';
+  $('meta-categoria').value = cat;
+  $('meta-valor').value = limit || '';
+  $('meta-overlay').classList.add('open');
+  setTimeout(() => (id ? $('meta-valor') : $('meta-categoria')).focus(), 120);
+}
+
+function closeMetaModal() { $('meta-overlay').classList.remove('open'); }
+
+async function saveMeta() {
+  const categoria = $('meta-categoria').value;
+  const valor = parseFloat($('meta-valor').value);
+  if (!categoria) { toast('Selecione uma categoria', 'error'); return; }
+  if (!valor || valor <= 0) { toast('Informe um valor válido', 'error'); return; }
+  const btn = $('meta-save-btn');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  try {
+    if (editingMetaId) {
+      await api(`/metas/${editingMetaId}`, 'PUT', { categoria, valor_limite: valor });
+      toast('Meta atualizada!');
+    } else {
+      await api('/metas', 'POST', { categoria, valor_limite: valor });
+      toast('Meta criada!');
+    }
+    closeMetaModal();
+    if (currentPage === 'metas') loadMetas(); else loadOverviewMetas();
+  } catch(e) {
+    toast('Erro: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = editingMetaId ? 'Salvar alterações' : 'Salvar';
+  }
+}
+
+function confirmDeleteMeta(id) {
+  deletingMetaId = id;
+  $('confirm-del-btn').onclick = executeDeleteMeta;
+  $('confirm-overlay').classList.add('open');
+}
+
+async function executeDeleteMeta() {
+  if (!deletingMetaId) return;
+  const btn = $('confirm-del-btn');
+  btn.disabled = true; btn.textContent = 'Deletando...';
+  try {
+    await api(`/metas/${deletingMetaId}`, 'DELETE');
+    toast('Meta deletada.');
+    closeConfirm();
+    if (currentPage === 'metas') loadMetas(); else loadOverviewMetas();
+  } catch(e) {
+    toast('Erro: ' + e.message, 'error');
+    btn.disabled = false; btn.textContent = 'Sim, deletar';
+  } finally {
+    deletingMetaId = null;
+    $('confirm-del-btn').onclick = executeDelete;
+  }
+}
+
 // ── Export CSV ──────────────────────────────────────────────────────
 async function exportCSV() {
   try {
@@ -1003,7 +1244,7 @@ $('search-input').addEventListener('input', e => {
 });
 $('tipo-filter').addEventListener('change', e => { txFilters.tipo = e.target.value; txPage = 0; loadTransactions(); });
 $('cat-filter').addEventListener('change', e => { txFilters.categoria = e.target.value; txPage = 0; loadTransactions(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeConfirm(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeConfirm(); closeMetaModal(); } });
 </script>
 </body>
 </html>

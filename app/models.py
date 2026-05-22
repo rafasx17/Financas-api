@@ -15,6 +15,7 @@ class Usuario(Base):
     senha_hash = Column(String, nullable=False)
 
     transacoes = relationship("Transacao", back_populates="usuario", cascade="all, delete-orphan")
+    metas = relationship("Meta", back_populates="usuario", cascade="all, delete-orphan")
 
 
 class Transacao(Base):
@@ -24,9 +25,21 @@ class Transacao(Base):
     usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True)
     descricao = Column(String, nullable=False)
     valor = Column(Float, nullable=False)
-    tipo = Column(String, nullable=False)  # "receita" ou "despesa"
+    tipo = Column(String, nullable=False)
     categoria = Column(String, nullable=True)
     data = Column(Date, nullable=True)
     criado_em = Column(DateTime, default=datetime.now)
 
     usuario = relationship("Usuario", back_populates="transacoes")
+
+
+class Meta(Base):
+    __tablename__ = "metas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True)
+    categoria = Column(String, nullable=False)
+    valor_limite = Column(Float, nullable=False)
+    criado_em = Column(DateTime, default=datetime.now)
+
+    usuario = relationship("Usuario", back_populates="metas")

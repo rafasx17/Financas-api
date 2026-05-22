@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from app.database import engine, Base
-from app.routers import auth, transacoes, resumos
+from app.routers import auth, transacoes, resumos, metas
 import os
 
 Base.metadata.create_all(bind=engine)
@@ -19,6 +19,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(transacoes.router)
 app.include_router(resumos.router)
+app.include_router(metas.router)
 
 @app.get("/dashboard")
 def dashboard():
