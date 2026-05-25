@@ -1,0 +1,13 @@
+# Não inclui na imagem — reduz tamanho e evita vazar dados
+.env
+*.db
+.venv
+.venv-1
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+tests/
+.git
+.gitignore
+README.md
