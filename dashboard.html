@@ -56,9 +56,17 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
 }
 .logo-icon svg{width:18px;height:18px;fill:none;stroke:#07090f;stroke-width:2.2;stroke-linecap:round;}
 .logo-text{font-size:17px;font-weight:600;letter-spacing:-.3px;}
-.login-card .logo{margin-bottom:40px;}
+.login-card .logo{margin-bottom:32px;}
+.auth-tabs{display:flex;background:var(--surface2);border-radius:10px;padding:3px;margin-bottom:28px;}
+.auth-tab{
+  flex:1;padding:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;
+  border:none;border-radius:8px;background:transparent;color:var(--text2);
+  transition:all var(--ease);
+}
+.auth-tab.active{background:var(--surface3);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.auth-tab:hover:not(.active){color:var(--text);}
 .login-title{font-size:24px;font-weight:600;letter-spacing:-.5px;margin-bottom:6px;}
-.login-sub{color:var(--text2);font-size:14px;margin-bottom:32px;}
+.login-sub{color:var(--text2);font-size:14px;margin-bottom:28px;}
 .form-group{margin-bottom:18px;}
 .form-label{display:block;font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
 .form-input{
@@ -90,6 +98,10 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml,%3Csv
 .login-error{
   background:var(--red-dim);border:1px solid rgba(255,61,90,.25);border-radius:8px;
   padding:10px 14px;font-size:13px;color:var(--red);margin-top:12px;display:none;
+}
+.login-success{
+  background:rgba(14,227,124,.1);border:1px solid rgba(14,227,124,.25);border-radius:8px;
+  padding:10px 14px;font-size:13px;color:var(--green);margin-top:12px;display:none;
 }
 
 /* ─── LAYOUT ─── */
@@ -373,18 +385,47 @@ tbody tr:hover .tx-actions{opacity:1;}
       <div class="logo-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
       <span class="logo-text">Finanças</span>
     </div>
-    <div class="login-title">Bem-vindo de volta</div>
-    <div class="login-sub">Acesse sua conta para gerenciar suas finanças</div>
-    <div class="form-group">
-      <label class="form-label">E-mail</label>
-      <input class="form-input" type="email" id="email-input" placeholder="seu@email.com" autocomplete="email">
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Entrar</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Criar conta</button>
     </div>
-    <div class="form-group">
-      <label class="form-label">Senha</label>
-      <input class="form-input" type="password" id="password-input" placeholder="••••••••" autocomplete="current-password">
+
+    <!-- Login form -->
+    <div id="form-login">
+      <div class="login-title">Bem-vindo de volta</div>
+      <div class="login-sub">Acesse sua conta para gerenciar suas finanças</div>
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input class="form-input" type="email" id="email-input" placeholder="seu@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha</label>
+        <input class="form-input" type="password" id="password-input" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-full" id="login-btn" style="margin-top:4px;padding:14px;font-size:14px;">Entrar</button>
+      <div class="login-error" id="login-error"></div>
     </div>
-    <button class="btn btn-primary btn-full" id="login-btn" style="margin-top:4px;padding:14px;font-size:14px;">Entrar</button>
-    <div class="login-error" id="login-error"></div>
+
+    <!-- Register form -->
+    <div id="form-register" style="display:none">
+      <div class="login-title">Criar conta</div>
+      <div class="login-sub">Preencha os dados abaixo para começar</div>
+      <div class="form-group">
+        <label class="form-label">Nome</label>
+        <input class="form-input" type="text" id="reg-nome" placeholder="Seu nome" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input class="form-input" type="email" id="reg-email" placeholder="seu@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha <span style="color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0">(mínimo 8 caracteres)</span></label>
+        <input class="form-input" type="password" id="reg-senha" placeholder="••••••••" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary btn-full" id="register-btn" style="margin-top:4px;padding:14px;font-size:14px;">Criar conta</button>
+      <div class="login-error" id="register-error"></div>
+      <div class="login-success" id="register-success"></div>
+    </div>
   </div>
 </div>
 
@@ -838,6 +879,45 @@ function animateVal(el, target) {
 }
 
 // ── Auth ──────────────────────────────────────────────────────
+function switchTab(tab) {
+  const isLogin = tab === 'login';
+  $('tab-login').classList.toggle('active', isLogin);
+  $('tab-register').classList.toggle('active', !isLogin);
+  $('form-login').style.display = isLogin ? '' : 'none';
+  $('form-register').style.display = isLogin ? 'none' : '';
+  $('login-error').style.display = 'none';
+  $('register-error').style.display = 'none';
+  $('register-success').style.display = 'none';
+}
+
+async function doRegister() {
+  const nome = $('reg-nome').value.trim();
+  const email = $('reg-email').value.trim();
+  const senha = $('reg-senha').value;
+  const btn = $('register-btn'), err = $('register-error'), ok = $('register-success');
+  err.style.display = 'none'; ok.style.display = 'none';
+  if (!nome || !email || !senha) { err.textContent = 'Preencha todos os campos.'; err.style.display = 'block'; return; }
+  if (senha.length < 8) { err.textContent = 'A senha deve ter pelo menos 8 caracteres.'; err.style.display = 'block'; return; }
+  btn.disabled = true; btn.textContent = 'Criando conta...';
+  try {
+    const res = await fetch(API + '/registro', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome, email, senha })
+    });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Erro ao criar conta'); }
+    ok.textContent = 'Conta criada! Entrando automaticamente...';
+    ok.style.display = 'block';
+    $('email-input').value = email;
+    $('password-input').value = senha;
+    setTimeout(() => { switchTab('login'); doLogin(); }, 1200);
+  } catch (e) {
+    err.textContent = e.message || 'Erro ao criar conta.';
+    err.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Criar conta';
+  }
+}
+
 async function doLogin() {
   const email = $('email-input').value.trim();
   const pass = $('password-input').value;
@@ -1528,6 +1608,10 @@ async function exportCSV() {
 $('login-btn').addEventListener('click', doLogin);
 $('email-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('password-input').focus(); });
 $('password-input').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('register-btn').addEventListener('click', doRegister);
+$('reg-nome').addEventListener('keydown', e => { if (e.key === 'Enter') $('reg-email').focus(); });
+$('reg-email').addEventListener('keydown', e => { if (e.key === 'Enter') $('reg-senha').focus(); });
+$('reg-senha').addEventListener('keydown', e => { if (e.key === 'Enter') doRegister(); });
 $('logout-btn').addEventListener('click', doLogout);
 $('prev-btn').addEventListener('click', () => { if (txPage > 0) { txPage--; loadTransactions(); } });
 $('next-btn').addEventListener('click', () => { txPage++; loadTransactions(); });
